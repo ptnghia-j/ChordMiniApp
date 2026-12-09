@@ -55,6 +55,7 @@ const broadFilesystemTraceExcludes = [
   './__tests__/**/*',
   './src/**/*',
   './public/**/*',
+  './temp/**/*',
   './*.md',
   './*.yml',
   './*.yaml',
@@ -69,10 +70,14 @@ const broadFilesystemTraceExcludes = [
 ];
 
 const broadFilesystemTraceRoutes = [
+  '/api/audio/native-ytdlp-fallback',
   '/api/extract-audio',
+  '/api/proxy-audio/[filename]',
+  '/api/serve-local-audio',
   '/api/transcribe-lyrics',
   '/api/youtube-media-proxy',
   '/api/ytdlp/download',
+  '/api/ytdlp/extract',
 ];
 
 const nextConfig = {
@@ -315,7 +320,7 @@ const nextConfig = {
       config.output.devtoolFallbackModuleFilenameTemplate = function (info) {
         return `webpack://chordmini/${info.resourcePath}?${info.hash}`;
       };
-    } else {
+    } else if (dev) {
       // Development source maps
       config.devtool = 'eval-source-map';
     }

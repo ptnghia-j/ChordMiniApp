@@ -91,9 +91,18 @@ bfg.jar
 
 # Additional exclusions
 *.tsbuildinfo
-/.env.*
-!/.env.example
-.env.local
+# Exclude local/secret dotenv files while keeping committed *.example templates
+# (Prebuilt Vercel builds trace root .env* templates via @vercel/next)
+/.env
+/.env.local
+/.env.development
+/.env.development.local
+/.env.production
+/.env.production.local
+/.env.prod
+/.env.docker
+/.env.test
+/.env.test.local
 .env.development
 .env.production
 .env.test
