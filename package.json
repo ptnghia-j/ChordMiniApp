@@ -86,7 +86,7 @@
     "tailwind-merge": "^2.2.1",
     "three": "^0.184.0",
     "tone": "^15.1.22",
-    "uuid": "14.0.0",
+    "uuid": "11.1.1",
     "web-vitals": "^5.0.3",
     "yaml": "^2.9.0",
     "youtube-search-api": "^2.0.0",
@@ -106,7 +106,7 @@
     "test-exclude": {
       "minimatch": "3.1.5"
     },
-    "uuid": "14.0.0",
+    "uuid": "11.1.1",
     "sharp": "$sharp"
   },
   "devDependencies": {
