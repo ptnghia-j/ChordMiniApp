@@ -14,11 +14,10 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { IoMusicalNotes, IoMusicalNote } from 'react-icons/io5';
 import { useSearchBoxVisibility } from '@/hooks/ui/useSearchBoxVisibility';
 import { useSharedSearchState } from '@/hooks/search/useSharedSearchState';
-import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import { Chip } from '@heroui/react';
-import { HiSparkles, HiExclamationTriangle, HiXMark } from 'react-icons/hi2';
-import { isDevelopmentEnvironment } from '@/utils/modelFiltering';
-// import { WarningBanner } from '@/components/WarningBanner';
+import { HiSparkles } from 'react-icons/hi2';
+import BackendUnavailableBanner from '@/components/homepage/BackendUnavailableBanner';
 import SupportChordMini from '@/components/homepage/SupportChordMini'
 import FeaturesTabSection from '@/components/homepage/FeaturesTabSection';
 
@@ -55,30 +54,36 @@ const RecentVideos = dynamic(() => import('@/components/homepage/LazyRecentVideo
   ssr: false
 });
 
-function NewHomePageContentInner() {
+function SearchQueryParamSync({
+  searchQuery,
+  updateSearchQuery,
+}: {
+  searchQuery: string;
+  updateSearchQuery: (query: string) => void;
+}) {
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    const query = searchParams.get('q');
+    if (query && query !== searchQuery) {
+      updateSearchQuery(query);
+    }
+  }, [searchParams, searchQuery, updateSearchQuery]);
+
+  return null;
+}
+
+export default function NewHomePageContent() {
   const [error, setError] = useState('');
   const titleRef = useRef<HTMLDivElement>(null);
-  const searchParams = useSearchParams();
   const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
-  const [showToast, setShowToast] = useState(false);
 
   // Track when component has mounted to prevent hydration mismatch
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
-
-    // Delay the warning toast by 2 seconds after page load/mount
-    const timer = setTimeout(() => {
-      setShowToast(true);
-    }, 2000);
-
-    return () => clearTimeout(timer);
   }, []);
-
-  const handleDismissToast = () => {
-    setShowToast(false);
-  };
 
   // Scroll-based animations
   const { scrollYProgress } = useScroll();
@@ -101,16 +106,14 @@ function NewHomePageContentInner() {
   // Search box visibility detection for sticky search bar
   const { elementRef: searchBoxRef, shouldShowStickySearch } = useSearchBoxVisibility();
 
-  // Handle URL query parameters for search
-  useEffect(() => {
-    const query = searchParams.get('q');
-    if (query && query !== searchQuery) {
-      updateSearchQuery(query);
-    }
-  }, [searchParams, searchQuery, updateSearchQuery]);
-
   return (
     <div className="relative flex flex-col min-h-screen transition-colors duration-300">
+      <Suspense fallback={null}>
+        <SearchQueryParamSync
+          searchQuery={searchQuery}
+          updateSearchQuery={updateSearchQuery}
+        />
+      </Suspense>
       <div className="fixed inset-0 z-0 h-screen pointer-events-none overflow-hidden">
         {theme === 'dark' ? (
           <div className="h-full w-full bg-black relative">
@@ -152,29 +155,32 @@ function NewHomePageContentInner() {
       {/* Navigation */}
       <Navigation showStickySearch={shouldShowStickySearch} overlay />
 
+      {/* Top Service Notice Banner */}
+      <div className="relative z-20 w-full px-2 pt-[4.5rem] sm:px-4">
+        <div className="mx-auto w-full max-w-[calc(100vw-1rem)] sm:max-w-[min(1260px,calc(100vw-2rem))]">
+          <BackendUnavailableBanner />
+        </div>
+      </div>
 
-      {/* <WarningBanner /> */}
-
-      
-      {/* Hero Section - Adjusted for navigation bar visibility */}
+      {/* Hero Section - Adjusted for navigation bar and top banner visibility */}
       <motion.section
         style={{
           opacity: heroOpacity,
           // scale: heroScale,
-          minHeight: 'calc(100vh - 20px)',
+          minHeight: 'calc(100vh - 140px)',
         }}
         className="relative z-10 flex items-center justify-center overflow-hidden bg-transparent"
       >
         {/* Decorative Music Notes - Only show after hydration to prevent mismatch */}
         {mounted && (
           <>
-            <IoMusicalNote className="absolute top-8 left-8 w-8 h-8 text-gray-600 dark:text-gray-300 opacity-50 dark:opacity-70 z-10" />
-            <IoMusicalNotes className="absolute top-8 right-8 w-12 h-12 text-gray-600 dark:text-gray-300 opacity-50 dark:opacity-70 z-10" />
+            <IoMusicalNote className="absolute top-6 left-8 w-8 h-8 text-gray-600 dark:text-gray-300 opacity-50 dark:opacity-70 z-10" />
+            <IoMusicalNotes className="absolute top-6 right-8 w-12 h-12 text-gray-600 dark:text-gray-300 opacity-50 dark:opacity-70 z-10" />
           </>
         )}
 
         {/* Split-Screen Layout */}
-        <div className="relative z-10 w-full max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-5 gap-8 lg:gap-12 items-center pt-24 pb-20 lg:pb-24">
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-5 gap-8 lg:gap-12 items-center pt-8 pb-20 lg:pt-10 lg:pb-24">
           {/* Left Side: Hero Content (60%) */}
           <div className="lg:col-span-3 lg:self-center flex flex-col">
             <div className="space-y-8 flex flex-col">
@@ -260,7 +266,7 @@ function NewHomePageContentInner() {
       </motion.section>
 
       {/* Recent Videos Section - Light source in the center */}
-      <section className="relative z-20 -mt-10 w-full overflow-hidden rounded-[36px] border border-divider/60 bg-[#faf6ee] py-16 shadow-[0_-24px_80px_rgba(15,23,42,0.08)] transition-colors duration-300 dark:border-white/5 dark:bg-[#050b18] min-h-[33vh]">
+      <section id="recent-analyses" className="relative z-20 -mt-10 scroll-mt-20 w-full overflow-hidden rounded-[36px] border border-divider/60 bg-[#faf6ee] py-16 shadow-[0_-24px_80px_rgba(15,23,42,0.08)] transition-colors duration-300 dark:border-white/5 dark:bg-[#050b18] min-h-[33vh]">
         {/* Background Gradient */}
         <div className="absolute inset-0 z-0 pointer-events-none">
           {theme === 'dark' ? (
@@ -353,47 +359,6 @@ function NewHomePageContentInner() {
           </div>
         </div>
       </section>
-
-      <AnimatePresence>
-        {showToast && !isDevelopmentEnvironment() && (
-          <motion.div
-            initial={{ opacity: 0, y: 50, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-            className="fixed bottom-6 right-6 z-50 max-w-md w-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-gray-200/80 dark:border-white/10 rounded-xl shadow-2xl p-4 flex gap-3 pointer-events-auto"
-            id="production-warning-toast"
-          >
-            <div className="text-amber-500 mt-0.5 flex-shrink-0">
-              <HiExclamationTriangle className="w-6 h-6" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h4 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                YouTube Extraction Pipeline Degradation
-              </h4>
-              <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                We are experiencing degradation in our cloud-based YouTube extraction pipeline for this online demo. Note: Local audio file extraction and uploads remain fully stable.
-              </p>
-            </div>
-            <button
-              onClick={handleDismissToast}
-              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1 self-start rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
-              aria-label="Close warning"
-            >
-              <HiXMark className="w-5 h-5" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
-
-  );
-}
-
-export default function NewHomePageContent() {
-  return (
-    <Suspense fallback={<div className="min-h-screen bg-gray-50 dark:bg-dark-bg" />}>
-      <NewHomePageContentInner />
-    </Suspense>
   );
 }
